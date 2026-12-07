@@ -490,12 +490,12 @@ $('submitBtn').addEventListener('click',async e=>{
   const b=e.currentTarget,m=$('doneMsg');m.hidden=false;
   const prev=state.status;
   state.status='submitted';state.submittedAt=Date.now();changed();clearTimeout(timer);
-  if(mode==='claude'&&ref&&canWrite){m.textContent='Submitting…';await flush();m.textContent=canWrite?'Submitted ✓ Atei Devops can now see your answers, photos and videos.':'Couldn\'t submit here. Use "Send on WhatsApp" instead.';return;}
+  if(mode==='claude'&&ref&&canWrite){m.textContent='Submitting…';await flush();m.textContent=canWrite?`Submitted ✓ Atei Devops can now see your answers, ${state.videos.filter(v=>v.file).length} video(s) and ${state.photos.length} photo(s).`:'Couldn\'t submit here. Use "Send on WhatsApp" instead.';return;}
   if(mode==='drive'){
     b.disabled=true;m.textContent='Submitting…';
     try{
       await api({action:'submit',sid:sid(),answers:state.answers,videos:state.videos,photos:state.photos,summary:summary(state)});
-      m.textContent='Submitted ✓ Atei Devops has your answers, photos and videos. You can edit and submit again any time.';status('Submitted');
+      const nv=state.videos.filter(v=>v.file).length,np=state.photos.length;m.textContent=`Submitted ✓ Atei Devops has your answers, ${nv} video(s) and ${np} photo(s). You can edit and submit again any time.`;status('Submitted');
     }catch(x){state.status=prev;changed();m.textContent='Couldn\'t submit. Check your connection and try again, or use "Send on WhatsApp".';}
     b.disabled=false;return;
   }
