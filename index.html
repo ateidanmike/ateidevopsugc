@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UGC Creator Intake</title>
+<title>UGC Creator Intake · Atei Devops</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="logo.png">
 <style>
 /* VOICE: warm, confident, creator-friendly; an agency onboarding tool.
    IDEA: a creator's media kit being filled in, with her files dropped straight in.
    PICTURE: the form itself, with a live progress rail; owner sees a submissions board.
-   COLOUR and TYPE: white / near-black ink, coral accent; Plus Jakarta Sans.
+   COLOUR and TYPE: Atei Devops blue band, white ground, blue accent; Montserrat (the logo's face).
    LAYOUT: one calm column, sticky progress, review and submit at the end. */
-:root{color-scheme:light dark;--bg:light-dark(#fbf8f5,#141215);--card:light-dark(#fff,#1e1b1f);--ink:light-dark(#1b1a1d,#f3efea);--mute:light-dark(#6b6670,#a8a1aa);--line:light-dark(#e8e1da,#332e34);--acc:#ff5a3c;--acc2:light-dark(#ffe6df,#3a201a);--ok:light-dark(#1d7a4a,#5fd39a)}
+:root{color-scheme:light dark;--bg:light-dark(#f5f8fc,#0e1420);--card:light-dark(#fff,#16202f);--ink:light-dark(#0f1b2d,#eef3fa);--mute:light-dark(#5d6b80,#9aa9bf);--line:light-dark(#dfe6ef,#263449);--acc:light-dark(#0a4f97,#3b82d6);--brand:#0a4f97;--acc2:light-dark(#e6effa,#16263b);--warn:light-dark(#a15c00,#f0b45a);--ok:light-dark(#1d7a4a,#5fd39a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Montserrat",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
 .wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
 [hidden]{display:none!important}
@@ -25,13 +26,15 @@ h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
 <body>
 
 <style>
-.hero{background:var(--ink);color:var(--bg);padding:clamp(28px,5vw,56px) 0 clamp(24px,4vw,40px)}
-.hero .brand{font-weight:700;font-size:14px;opacity:.75}
+.hero{background:var(--brand);color:#fff;padding:clamp(28px,5vw,56px) 0 clamp(24px,4vw,40px)}
+.hero .brand{display:flex;align-items:center;gap:14px;font-weight:600;font-size:14px}
+.hero .brand img{width:64px;height:auto;display:block}
+.hero .brand a{color:#fff;opacity:.85}
 .hero h1{font-size:clamp(32px,6vw,48px);font-weight:800;margin:10px 0 12px}
 .hero p{max-width:58ch;margin:0;opacity:.85}
 .tabs{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
-.tab{font:inherit;font-weight:700;font-size:14px;min-height:42px;padding:0 16px;border-radius:99px;border:1.5px solid color-mix(in srgb,var(--bg) 35%,transparent);background:transparent;color:var(--bg);cursor:pointer}
-.tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tab{font:inherit;font-weight:700;font-size:14px;min-height:42px;padding:0 16px;border-radius:99px;border:1.5px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer}
+.tab[aria-selected=true]{background:#fff;border-color:#fff;color:var(--brand)}
 .rail{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .rail .wrap{display:flex;align-items:center;gap:14px;padding-block:12px}
 .bar{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
@@ -40,7 +43,7 @@ h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
 .saved{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
 </style>
 <header class="hero"><div class="wrap">
-  <div class="brand">Atei Devops · Creator onboarding</div>
+  <div class="brand"><img src="logo-white.png" alt="Atei Devops"><div>Creator onboarding<br><a href="https://www.ateidevops.co.ke" target="_blank" rel="noopener">www.ateidevops.co.ke</a></div></div>
   <h1>Let's build your UGC portfolio</h1>
   <p>Fill in what you can and upload your photos and videos right here. Everything saves as you go, so you can come back and finish later. Tap <b>Submit</b> at the end when you're done.</p>
   <div class="tabs" id="tabs" hidden>
@@ -116,6 +119,11 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .up video{width:120px;max-height:120px;border-radius:8px;background:#000}
 .up .fn{flex:1;font-weight:600;overflow-wrap:anywhere}
 .up .sz{color:var(--mute);white-space:nowrap}
+.up .warn{color:var(--warn);font-weight:600;font-size:13px;width:100%}
+.cover{width:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:10px;font-size:13px}
+.cover video{width:min(260px,100%);max-height:320px;border-radius:8px;background:#000}
+.cover img{width:72px;aspect-ratio:9/16;object-fit:cover;border-radius:6px;border:2px solid var(--acc)}
+.cover .c{display:flex;flex-direction:column;gap:8px;flex:1;min-width:160px}
 .err{color:var(--acc);font-weight:600;font-size:13px;width:100%}
 .prog{width:100%;height:6px;border-radius:99px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);width:0}
 .ph .ph0{aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-size:13px;color:var(--mute);background:var(--line);overflow-wrap:anywhere}
@@ -178,7 +186,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
   <div class="grid" style="margin-top:14px">
     <label class="f full">Packages you offer<textarea name="packages" placeholder="e.g. 1 video — KES …, 3 videos — KES …, monthly retainer"></textarea></label>
     <label class="f">Show rates on the site?<select name="showRates"><option value="">Choose</option><option>Show my rates</option><option>"Rates on request"</option></select></label>
-    <label class="f">Starting rate<input name="startRate" placeholder="KES"></label>
+    <div class="f">Starting rate<div style="display:flex;gap:8px"><select name="rateCurrency" aria-label="Currency" style="width:auto;flex:none"><option>KES</option><option>USD</option><option>EUR</option><option>GBP</option></select><input name="startRate" inputmode="decimal" placeholder="e.g. 5,000" aria-label="Starting rate amount"></div></div>
     <div class="f full">Add-ons you offer<div class="chips" data-group="addons"></div></div>
     <label class="f">Usual turnaround<input name="turnaround" placeholder="e.g. 5 working days"></label>
     <label class="f">Revisions included<input name="revisions" placeholder="e.g. 1"></label>
@@ -207,21 +215,26 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 </form>
 
 <style>
-.out{background:var(--ink);color:var(--bg);border-radius:18px;padding:clamp(18px,3vw,28px)}
+.out{background:#0a2f5c;color:#fff;border-radius:18px;padding:clamp(18px,3vw,28px)}
 .out h2{font-size:26px;font-weight:800}
 .out p{opacity:.85;margin:8px 0 16px}
 .out pre,.sub pre{white-space:pre-wrap;border-radius:12px;padding:14px;font:13px/1.5 ui-monospace,monospace;max-height:360px;overflow:auto;margin:0 0 16px}
-.out pre{background:color-mix(in srgb,var(--bg) 8%,transparent)}
+.out pre{background:rgba(255,255,255,.08)}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
-.out .btn:not(.pri){background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 35%,transparent)}
-.miss{font-size:14px;color:var(--acc);font-weight:600;margin:0 0 12px}
-.done{font-weight:700;color:#5fd39a;margin:12px 0 0}
+.out .btn:not(.pri){background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+.out .btn.pri{background:#fff;border-color:#fff;color:#0a2f5c}
+.out .btn.pri:disabled{opacity:.5}
+.consent{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.08);border-radius:12px;padding:14px;margin:0 0 16px;font-size:14px;line-height:1.5;cursor:pointer}
+.consent input{width:22px;height:22px;min-height:0;flex:none;margin-top:1px;accent-color:#fff}
+.miss{font-size:14px;color:#ffc27a;font-weight:600;margin:0 0 12px}
+.done{font-weight:700;color:#7fe0ad;margin:12px 0 0}
 </style>
 <section class="out">
   <h2>Review and submit</h2>
   <p>Here's everything you've filled in. Check it, then submit it to Atei Devops. You can still edit after submitting.</p>
   <p class="miss" id="miss"></p>
   <pre id="summary"></pre>
+  <label class="consent"><input type="checkbox" name="consent" value="Agreed" form="form"><span>I confirm that I created these videos and photos, or have permission to share them, and I allow <b>Atei Devops</b> to use them in my portfolio and to pitch me to brands. I've marked any work that can't be shown publicly.</span></label>
   <div class="acts">
     <button type="button" class="btn pri" id="submitBtn">Submit to Atei Devops</button>
     <a class="btn" id="waBtn" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
@@ -251,6 +264,15 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
   <div class="subs" id="subs"><p class="empty">Loading submissions…</p></div>
 </main>
 
+<style>
+.foot{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mute);font-size:14px}
+.foot .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;justify-content:space-between}
+.foot .l{display:flex;align-items:center;gap:12px}
+.foot img{width:44px;height:auto;background:#fff;border-radius:8px;padding:4px}
+.foot a{color:var(--acc);font-weight:700}
+</style>
+<footer class="foot"><div class="wrap"><div class="l"><img src="logo.png" alt=""><div><b style="color:var(--ink)">Atei Devops</b><br>We did it before.</div></div><div><a href="https://www.ateidevops.co.ke" target="_blank" rel="noopener">www.ateidevops.co.ke</a> · <a href="https://wa.me/254795203468" target="_blank" rel="noopener">WhatsApp 0795 203 468</a></div></div></footer>
+
 <script>
 {
 /* ================= SETTINGS ================= */
@@ -271,6 +293,9 @@ const PLAT=['TikTok','Instagram','YouTube','X','Other'];
 const KINDS=['Headshot','Lifestyle','Behind the scenes','Other'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mb=b=>(b/1048576).toFixed(1)+' MB';
+const mmss=t=>`${Math.floor(t/60)}:${String(Math.round(t%60)).padStart(2,'0')}`;
+const MIN_VIDS=3,MIN_PHOTOS=2,LONG_SECS=90;
+function videoDuration(f){return new Promise(res=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;const u=URL.createObjectURL(f);const done=d=>{URL.revokeObjectURL(u);res(d);};v.onloadedmetadata=()=>done(isFinite(v.duration)?v.duration:0);v.onerror=()=>done(0);setTimeout(()=>done(0),8000);v.src=u;});}
 const safeUrl=u=>typeof u==='string'&&(u.startsWith('https://')||u.startsWith('/_blob/'))?u:'';
 const $=id=>document.getElementById(id);
 const form=$('form');
@@ -347,11 +372,18 @@ function limits(){
 
 /* ---------- videos ---------- */
 const VF=[['brand','Brand',''],['product','Product',''],['platform','Platform','TikTok, IG…'],['results','Results','Views, CTR, sales…','wide']];
-function fileView(file,isVideo){
-  const src=previews[file.id]||(mode==='claude'?'/_blob/'+encodeURIComponent(file.id):'');
+function fileView(file,isVideo,i){
+  const local=previews[file.id];
+  const src=local||(mode==='claude'?'/_blob/'+encodeURIComponent(file.id):'');
   const link=safeUrl(file.url);
-  return (src?(isVideo?`<video src="${esc(src)}" preload="metadata" muted playsinline></video>`:''):'')+
-    `<span class="fn">${esc(file.name)} ✓</span><span class="sz">${mb(file.size)}</span>`+(link&&mode==='drive'?`<a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener">Open</a>`:'');
+  let h=`<span class="fn">${esc(file.name)} ✓</span><span class="sz">${mb(file.size)}${file.duration?' · '+mmss(file.duration):''}</span>`+(link&&mode==='drive'?`<a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener">Open</a>`:'');
+  if(isVideo&&file.duration>LONG_SECS)h+=`<span class="warn">This clip is ${mmss(file.duration)} long. Brands usually want 15–60 seconds, so consider uploading a shorter cut.</span>`;
+  if(isVideo){
+    const v=state.videos[i],cv=v.cover,cvSrc=cv&&(previews[cv.id]||(mode==='claude'?'/_blob/'+encodeURIComponent(cv.id):''));
+    if(src)h+=`<div class="cover"><video src="${esc(src)}" controls preload="metadata" muted playsinline data-cvid="${i}"></video><div class="c"><b>Cover image</b><span style="color:var(--mute)">Pause on the frame you want brands to see first, then tap the button.</span><button type="button" class="btn" data-cover="${i}">Use this frame as cover</button>${cv?`<span style="display:flex;gap:8px;align-items:center">${cvSrc?`<img src="${esc(cvSrc)}" alt="Chosen cover">`:''}Cover saved ✓</span>`:''}<span class="err" data-cerr="${i}"></span></div></div>`;
+    else if(cv)h+=`<span class="sz">Cover image saved ✓</span>`;
+  }
+  return h;
 }
 function renderVids(){
   $('vids').innerHTML=state.videos.map((v,i)=>`<div class="vid">
@@ -359,7 +391,7 @@ function renderVids(){
     ${VF.map(([k,l,p,w])=>`<label class="f ${w||''}">${l}<input data-i="${i}" data-k="${k}" value="${esc(v[k])}" placeholder="${esc(p)}"></label>`).join('')}
     <label class="f">Goal<select data-i="${i}" data-k="goal">${['','Awareness','Sales','App installs','Other'].map(o=>`<option value="${o}" ${v.goal===o?'selected':''}>${o||'Choose'}</option>`).join('')}</select></label>
     <label class="f">OK to show publicly?<select data-i="${i}" data-k="public">${['','Yes','No'].map(o=>`<option value="${o}" ${v.public===o?'selected':''}>${o||'Choose'}</option>`).join('')}</select></label>
-    <div class="up">${v.file?fileView(v.file,true)+`<button type="button" class="btn ghost" data-unvid="${i}">Remove file</button>`
+    <div class="up">${v.file?fileView(v.file,true,i)+`<button type="button" class="btn ghost" data-unvid="${i}">Remove file</button>`
       :canUpload()?`<b>Video file</b><input type="file" accept="video/*" data-vfile="${i}" aria-label="Upload video ${i+1}">`
       :`<span class="fn" style="font-weight:500;color:var(--mute)">Uploads aren't available here. Send this video through the shared folder.</span>`}
       <div class="prog" data-vprog="${i}" hidden><i></i></div><span class="err" data-verr="${i}"></span></div>
@@ -373,20 +405,44 @@ $('vids').addEventListener('change',async e=>{
   if(t.dataset.vfile!==undefined&&t.files[0]){
     const i=+t.dataset.vfile,f=t.files[0],err=document.querySelector(`[data-verr="${i}"]`),pg=document.querySelector(`[data-vprog="${i}"]`);
     if(f.size>MAX()){err.textContent=`This file is ${mb(f.size)}. The limit is ${mode==='claude'?'20 MB':'1 GB'}, so compress it first.`;t.value='';return;}
-    t.disabled=true;pg.hidden=false;err.textContent='Uploading… keep this page open.';
+    t.disabled=true;pg.hidden=false;err.textContent='Checking video…';
+    const dur=await videoDuration(f);
+    err.textContent=(dur>LONG_SECS?`Heads up: this clip is ${mmss(dur)}. Brands usually want 15–60 s. `:'')+'Uploading… keep this page open.';
     try{
       const r=await uploadFile(f,'video',p=>{pg.firstChild.style.width=Math.round(p*100)+'%';err.textContent=`Uploading… ${Math.round(p*100)}%`;});
       previews[r.id]=URL.createObjectURL(f);
-      state.videos[i].file=r;renderVids();changed();
+      r.duration=Math.round(dur)||0;
+      state.videos[i].file=r;delete state.videos[i].cover;renderVids();changed();
     }catch(x){t.disabled=false;pg.hidden=true;err.textContent='Upload failed. Check your connection and try again.';}
   }
 });
 $('vids').addEventListener('click',e=>{
+  const cb=e.target.closest('[data-cover]');
+  if(cb){makeCover(+cb.dataset.cover,cb);return;}
   const rm=e.target.closest('[data-rm]'),un=e.target.closest('[data-unvid]');
   if(rm){state.videos.splice(+rm.dataset.rm,1);if(!state.videos.length)state.videos.push({});renderVids();changed();}
-  if(un){const i=+un.dataset.unvid,id=state.videos[i].file?.id;delete state.videos[i].file;renderVids();changed();if(id&&mode==='claude'&&assets)assets.delete(id).catch(()=>{});}
+  if(un){const i=+un.dataset.unvid,id=state.videos[i].file?.id;delete state.videos[i].file;delete state.videos[i].cover;renderVids();changed();if(id&&mode==='claude'&&assets)assets.delete(id).catch(()=>{});}
 });
 $('addVid').addEventListener('click',()=>{if(state.videos.length<12){state.videos.push({});renderVids();changed();document.querySelector('#vids .vid:last-child input').focus();}});
+
+async function makeCover(i,btn){
+  const vid=document.querySelector(`[data-cvid="${i}"]`),err=document.querySelector(`[data-cerr="${i}"]`);
+  if(!vid||!vid.videoWidth){err.textContent='Play the video for a moment first, then pause on your frame.';return;}
+  vid.pause();
+  const c=document.createElement('canvas');const sc=Math.min(1,1280/Math.max(vid.videoWidth,vid.videoHeight));
+  c.width=Math.round(vid.videoWidth*sc);c.height=Math.round(vid.videoHeight*sc);
+  c.getContext('2d').drawImage(vid,0,0,c.width,c.height);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+  if(!b){err.textContent='Couldn\'t capture that frame. Try another moment.';return;}
+  const base=(state.videos[i].file?.name||'video').replace(/\.[^.]+$/,'');
+  const f=new File([b],`${base}-cover.jpg`,{type:'image/jpeg'});
+  btn.disabled=true;err.textContent='Saving cover…';
+  try{
+    const r=await uploadFile(f,'cover',p=>err.textContent=`Saving cover… ${Math.round(p*100)}%`);
+    previews[r.id]=URL.createObjectURL(f);
+    state.videos[i].cover={...r,at:Math.round(vid.currentTime*10)/10};renderVids();changed();
+  }catch(x){btn.disabled=false;err.textContent='Couldn\'t save the cover. Check your connection and try again.';}
+}
 
 /* ---------- photos ---------- */
 function renderPhotos(){
@@ -425,20 +481,33 @@ function summary(s){
   vids.forEach((v,i)=>{
     if(!['brand','product','platform','goal','results','public'].some(k=>v[k])&&!v.file)return;
     t+=`${i+1}. ${[v.brand,v.product].filter(Boolean).join(' — ')||'Video'}`+(v.platform?` (${v.platform})`:'')+'\n';
-    t+=[v.goal&&`   Goal: ${v.goal}`,v.results&&`   Results: ${v.results}`,v.public&&`   Public: ${v.public}`,`   File: ${v.file?v.file.name+' (uploaded)':'not uploaded'}`].filter(Boolean).join('\n')+'\n';
+    t+=[v.goal&&`   Goal: ${v.goal}`,v.results&&`   Results: ${v.results}`,v.public&&`   Public: ${v.public}`,`   File: ${v.file?v.file.name+' (uploaded'+(v.file.duration?', '+mmss(v.file.duration):'')+')':'not uploaded'}`,v.cover&&`   Cover: chosen`].filter(Boolean).join('\n')+'\n';
   });
   t+='\n'+`*4. Brands & testimonials*\n`+L('Brands',o.brands)+L('Logo permission',o.logoPerm)+L('Logos OK for',o.logoWhich)+L('Testimonials',o.testimonials)+L('Listed on',o.platforms)+'\n';
   t+=`*5. Social media*\n`;
   for(const p of PLAT){const k=p.toLowerCase(),h=o[`soc_${k}_h`],f=o[`soc_${k}_f`],v=o[`soc_${k}_v`];if(h||f||v)t+=`${p}: ${h||'-'}`+(f?` · ${f} followers`:'')+(v?` · ${v} avg views`:'')+'\n';}
   t+=L('Audience',o.demo)+'\n';
   t+=`*6. Photos & look*\n`+(ph.length?`Photos uploaded: ${ph.length} (${ph.map(p=>p.kind).join(', ')})\n`:'')+L('Aesthetic',o.aesthetic)+L('Inspiration',o.inspo)+'\n';
-  t+=`*7. Services & pricing*\n`+L('Packages',o.packages)+L('Rates display',o.showRates)+L('Starting rate',o.startRate)+L('Add-ons',o.addons)+L('Turnaround',o.turnaround)+L('Revisions',o.revisions)+'\n';
+  t+=`*7. Services & pricing*\n`+L('Packages',o.packages)+L('Rates display',o.showRates)+L('Starting rate',o.startRate?`${o.rateCurrency||'KES'} ${o.startRate}`:'')+L('Add-ons',o.addons)+L('Turnaround',o.turnaround)+L('Revisions',o.revisions)+'\n';
   t+=`*8. Setup*\n`+L('Camera',o.camera)+L('Lighting',o.lighting)+L('Mic',o.mic)+L('Spaces',o.spaces)+'\n';
-  t+=`*9. Website*\n`+L('Owns domain',o.ownDomain)+L('Domain',o.domain)+L('Format',o.format)+L('Notes',o.extra);
+  t+=`*9. Website*\n`+L('Owns domain',o.ownDomain)+L('Domain',o.domain)+L('Format',o.format)+L('Notes',o.extra)+'\n\n'+L('Permission to use content',(o.consent||[]).length?'Yes':'Not given');
   return t.trim();
 }
 
 /* ---------- progress ---------- */
+function missing(){
+  const o=state.answers,m=[];
+  if(!o.fullName)m.push('your full name');
+  if(!o.whatsapp&&!o.email)m.push('a WhatsApp number or email');
+  if(canUpload()){
+    const nv=state.videos.filter(v=>v.file).length,np=state.photos.length;
+    if(nv<MIN_VIDS)m.push(`upload at least ${MIN_VIDS} videos (${nv} so far)`);
+    if(np<MIN_PHOTOS)m.push(`upload at least ${MIN_PHOTOS} photos (${np} so far)`);
+  }
+  if(!(o.consent||[]).length)m.push('tick the permission box');
+  return m;
+}
+
 const KEYF=['fullName','city','email','whatsapp','bio','vibe','niches','styles','brands','packages','camera','format'];
 function progress(){
   const o=state.answers;
@@ -446,12 +515,9 @@ function progress(){
   const filled=KEYF.filter(k=>Array.isArray(o[k])?o[k].length:o[k]).length+Math.min(vidFiles,6)/6*3+Math.min(state.photos.length,3)/3*2;
   const pct=Math.round(filled/(KEYF.length+5)*100);
   $('barFill').style.width=pct+'%';$('pct').textContent=pct+'%';
-  const miss=[];
-  if(!o.fullName)miss.push('your name');
-  if(!o.whatsapp&&!o.email)miss.push('a contact');
-  if(!vidFiles&&!state.videos.some(v=>v.brand))miss.push('at least one video');
-  if(!state.photos.length)miss.push('photos');
-  $('miss').textContent=miss.length?'Still missing: '+miss.join(', ')+'.':'';
+  const miss=missing();
+  $('miss').textContent=miss.length?'Before you can submit: '+miss.join(', ')+'.':'';
+  const sb=$('submitBtn');sb.disabled=!!miss.length;sb.title=miss.length?'Complete the items listed above first':'';
 }
 
 /* ---------- saving ---------- */
@@ -485,9 +551,11 @@ async function flush(){
 form.addEventListener('input',changed);
 form.addEventListener('change',changed);
 form.addEventListener('submit',e=>e.preventDefault());
+for(const el of document.querySelectorAll('[form=form]')){el.addEventListener('change',changed);}
 
 $('submitBtn').addEventListener('click',async e=>{
   const b=e.currentTarget,m=$('doneMsg');m.hidden=false;
+  const ms=missing();if(ms.length){m.textContent='Almost there. '+ms.join(', ')+'.';return;}
   const prev=state.status;
   state.status='submitted';state.submittedAt=Date.now();changed();clearTimeout(timer);
   if(mode==='claude'&&ref&&canWrite){m.textContent='Submitting…';await flush();m.textContent=canWrite?`Submitted ✓ Atei Devops can now see your answers, ${state.videos.filter(v=>v.file).length} video(s) and ${state.photos.length} photo(s).`:'Couldn\'t submit here. Use "Send on WhatsApp" instead.';return;}

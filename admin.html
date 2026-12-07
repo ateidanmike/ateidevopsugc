@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>UGC Submissions · Atei Devops</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm agency back-office.
+   IDEA: a talent roster — one card per creator, files a tap away.
+   PICTURE: the roster list itself, with counts and search on top.
+   COLOUR and TYPE: Atei Devops blue band, white cards; Montserrat.
+   LAYOUT: one column of creator cards under a sticky search bar. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f8fc,#0e1420);--card:light-dark(#fff,#16202f);--ink:light-dark(#0f1b2d,#eef3fa);--mute:light-dark(#5d6b80,#9aa9bf);--line:light-dark(#dfe6ef,#263449);--acc:light-dark(#0a4f97,#3b82d6);--brand:#0a4f97;--ok:light-dark(#1d7a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Montserrat",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,16px)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--brand);color:#fff;padding:clamp(24px,4vw,44px) 0}
+.hero .wrap{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between}
+.hero .l{display:flex;align-items:center;gap:16px}
+.hero img{width:60px}
+.hero h1{font-size:clamp(26px,5vw,40px);font-weight:800}
+.hero p{margin:4px 0 0;opacity:.85;font-size:14px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;min-width:96px}
+.stat b{display:block;font-size:26px;line-height:1}
+.stat span{font-size:12px;opacity:.85}
+</style>
+<header class="hero"><div class="wrap">
+  <div class="l"><img src="logo-white.png" alt="Atei Devops"><div><h1>UGC creator submissions</h1><p>Private admin view. Don't share this link together with your key.</p></div></div>
+  <div class="stats" id="stats" hidden></div>
+</div></header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;padding-block:12px;align-items:center}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 13px;min-height:46px}
+input:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.btn{font:inherit;font-weight:700;font-size:14px;min-height:46px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+#q{flex:1;min-width:180px}
+.msg{color:var(--mute);font-size:14px}
+</style>
+<div class="bar"><div class="wrap">
+  <form id="keyForm" style="display:contents">
+    <input id="key" type="password" placeholder="Admin key" aria-label="Admin key" autocomplete="off" style="width:200px">
+    <button class="btn pri" type="submit">Open</button>
+  </form>
+  <input id="q" type="search" placeholder="Search name, niche, city…" aria-label="Search creators" hidden>
+  <button class="btn" id="reload" type="button" hidden>Refresh</button>
+  <a class="btn" id="sheetLink" href="#" target="_blank" rel="noopener" hidden>Open Sheet</a>
+  <a class="btn" id="folderLink" href="#" target="_blank" rel="noopener" hidden>Open Drive folder</a>
+</div></div>
+
+<style>
+main{padding:24px 0 64px}
+.list{display:flex;flex-direction:column;gap:16px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,24px)}
+.c header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:baseline}
+.c h2{font-size:22px;font-weight:800}
+.c .when{color:var(--mute);font-size:13px;white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tag{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:6px 0 12px}
+.row a{color:var(--acc);font-weight:600}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:10px 0 12px}
+.file{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;text-decoration:none;color:var(--ink);background:var(--bg)}
+.file i{font-style:normal;font-weight:700;font-size:11px;padding:2px 6px;border-radius:6px;background:var(--acc);color:#fff;flex:none}
+.file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details summary{cursor:pointer;font-weight:700;font-size:14px}
+pre{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:14px;font:13px/1.5 ui-monospace,monospace;max-height:420px;overflow:auto}
+.empty{text-align:center;color:var(--mute);padding:48px 16px;border:1.5px dashed var(--line);border-radius:18px}
+.warn{color:#c2410c;font-weight:600;font-size:13px}
+</style>
+<main class="wrap"><div class="list" id="list"><p class="empty">Enter your admin key to see submissions. Run <b>showAdminKey</b> in your Apps Script project to find it.</p></div></main>
+
+<script>
+{
+const ENDPOINT='https://script.google.com/macros/s/AKfycbwGVNW5DuwXiZhcIa7ZimyEmE4df9HyBT-GZ858hH9pKwGlwU0feS6638mM_zOH8Ki5/exec';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const href=u=>typeof u==='string'&&u.startsWith('https://')?esc(u):'#';
+const mb=b=>b?(b/1048576).toFixed(1)+' MB':'';
+let all=[];
+try{$('key').value=localStorage.getItem('atei-admin-key')||'';}catch(e){}
+
+async function load(){
+  const key=$('key').value.trim();
+  if(!key)return;
+  $('list').innerHTML='<p class="empty">Loading…</p>';
+  try{
+    const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'list',key})});
+    const j=await r.json();
+    if(!j.ok)throw new Error(j.error||'Error');
+    try{localStorage.setItem('atei-admin-key',key);}catch(e){}
+    all=j.creators||[];
+    $('sheetLink').href=href(j.sheetUrl);$('folderLink').href=href(j.folderUrl);
+    for(const id of ['q','reload','sheetLink','folderLink'])$(id).hidden=false;
+    $('keyForm').hidden=true;
+    stats();render();
+  }catch(e){
+    $('list').innerHTML=`<p class="empty">${e.message==='Wrong admin key'?'That admin key is wrong. Run <b>showAdminKey</b> in Apps Script to see the right one.':'Couldn\'t load submissions. Make sure the latest Code.gs is deployed as a new version.'}</p>`;
+  }
+}
+function stats(){
+  const v=all.reduce((a,c)=>a+(c.files.videos.length),0),p=all.reduce((a,c)=>a+(c.files.photos.length),0);
+  $('stats').hidden=false;
+  $('stats').innerHTML=[[all.length,'creators'],[v,'videos'],[p,'photos']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+}
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  const list=all.filter(c=>!q||[c.name,c.stageName,c.city,c.niches,c.styles,c.email].join(' ').toLowerCase().includes(q));
+  if(!list.length){$('list').innerHTML=`<p class="empty">${all.length?'No creators match that search.':'No submissions yet. Share your form link with your talent.'}</p>`;return;}
+  $('list').innerHTML=list.map(c=>{
+    const d=new Date(c.submitted);
+    const when=isNaN(d)?'':d.toLocaleString('en-KE',{dateStyle:'medium',timeStyle:'short'});
+    const tags=[...String(c.niches||'').split(','),...String(c.styles||'').split(',')].map(t=>t.trim()).filter(Boolean);
+    const f=c.files,files=[...f.videos.map(x=>['VID',x]),...f.covers.map(x=>['COVER',x]),...f.photos.map(x=>['IMG',x])];
+    const noConsent=!/Permission to use content: Yes/.test(c.answers||'');
+    return `<article class="c"><header><h2>${esc(c.name||'Unnamed creator')}${c.stageName?` <span style="font-weight:500;color:var(--mute);font-size:16px">(${esc(c.stageName)})</span>`:''}</h2><span class="when">${esc(when)}</span></header>
+      <div class="tags">${tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+      <div class="row">${c.city?`<span>📍 ${esc(c.city)}</span>`:''}${c.whatsapp?`<a href="https://wa.me/${esc(String(c.whatsapp).replace(/\D/g,'').replace(/^0/,'254'))}" target="_blank" rel="noopener">WhatsApp ${esc(c.whatsapp)}</a>`:''}${c.email?`<span>${esc(c.email)}</span>`:''}${c.startRate?`<span>From ${esc(c.startRate)}</span>`:''}${c.format?`<span>${esc(c.format)}</span>`:''}<a href="${href(c.folderUrl)}" target="_blank" rel="noopener">Drive folder</a></div>
+      ${noConsent?'<p class="warn">Permission to use content was not given in this submission.</p>':''}
+      <div class="files">${files.length?files.map(([k,x])=>`<a class="file" href="${href(x.url)}" target="_blank" rel="noopener" title="${esc(x.name)}"><i>${k}</i><span>${esc(x.name)}</span><span style="color:var(--mute);margin-left:auto">${mb(x.size)}</span></a>`).join(''):'<span class="msg">No files uploaded.</span>'}</div>
+      <details><summary>All answers</summary><pre>${esc(c.answers)}</pre></details>
+    </article>`;
+  }).join('');
+}
+$('keyForm').addEventListener('submit',e=>{e.preventDefault();load();});
+$('q').addEventListener('input',render);
+$('reload').addEventListener('click',load);
+if($('key').value)load();
+}
+</script>
+</body>
+</html>

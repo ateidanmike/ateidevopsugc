@@ -4,7 +4,8 @@ The form sends everything to your Google account:
 
 - **Videos and photos** go into a Drive folder, `Atei Devops UGC Submissions`, with one subfolder per creator. Each creator's subfolder has `Videos` and `Photos` folders inside it.
 - **Answers** go into a Google Sheet, with one row per creator, plus an `answers.txt` file in her folder.
-- **An email** reaches you each time someone submits.
+- **An email** reaches you each time someone submits, and the creator gets a confirmation email if she gave an address.
+- **Video covers** she picks go into a `Video covers` folder inside her subfolder.
 
 Files can be up to 1 GB each, and they upload straight to Drive.
 
@@ -34,6 +35,12 @@ const ENDPOINT=''; // Paste your Google Apps Script web app URL here
 Paste your URL between the quotes. You can also set your WhatsApp number on the line below it, as `AGENCY_WA` (digits only, for example `2547XXXXXXXX`).
 
 Commit the change, then publish the page with GitHub Pages: open **Settings**, then **Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`.
+
+## 4. Your admin page
+
+`admin.html` lists every creator with her contact details, tags, and links to each video, cover and photo, plus a search box and a link to the Sheet. It lives at `https://ateidanmike.github.io/ateidevopsugc/admin.html`.
+
+It's protected by a private key. To see yours, select **showAdminKey** in the Apps Script function dropdown, click **Run**, and copy the key from the log. Enter it on the admin page once; your browser remembers it after that. Don't share the key.
 
 ## If you change `Code.gs` later
 
