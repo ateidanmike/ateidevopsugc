@@ -293,6 +293,7 @@ const PLAT=['TikTok','Instagram','YouTube','X','Other'];
 const KINDS=['Headshot','Lifestyle','Behind the scenes','Other'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mb=b=>(b/1048576).toFixed(1)+' MB';
+const reason=x=>{const m=x&&(x.message||x.code)||String(x);return (mode==='claude'?'[Claude upload] ':'[Drive upload] ')+m;};
 const mmss=t=>`${Math.floor(t/60)}:${String(Math.round(t%60)).padStart(2,'0')}`;
 const MIN_VIDS=3,MIN_PHOTOS=2,LONG_SECS=90;
 function videoDuration(f){return new Promise(res=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;const u=URL.createObjectURL(f);const done=d=>{URL.revokeObjectURL(u);res(d);};v.onloadedmetadata=()=>done(isFinite(v.duration)?v.duration:0);v.onerror=()=>done(0);setTimeout(()=>done(0),8000);v.src=u;});}
@@ -314,9 +315,12 @@ function sid(){
 
 /* ---------- Google Drive backend ---------- */
 async function api(body){
-  const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
-  const j=await r.json();
-  if(!j.ok)throw new Error(j.error||'Server error');
+  let r;
+  try{r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});}
+  catch(e){throw new Error('could not reach the Google script (step: '+body.action+')');}
+  const txt=await r.text();let j;
+  try{j=JSON.parse(txt);}catch(e){throw new Error('the Google script did not answer properly (step: '+body.action+', HTTP '+r.status+'). It may need redeploying as a new version.');}
+  if(!j.ok)throw new Error('Google script error: '+(j.error||'unknown'));
   return j;
 }
 function putFile(url,file,onp){
@@ -324,8 +328,8 @@ function putFile(url,file,onp){
     const x=new XMLHttpRequest();
     x.open('PUT',url);
     x.upload.onprogress=e=>e.lengthComputable&&onp(e.loaded/e.total);
-    x.onload=()=>{if(x.status>=200&&x.status<300){try{res(JSON.parse(x.responseText));}catch(e){res({});}}else rej(new Error('Upload failed ('+x.status+')'));};
-    x.onerror=()=>rej(new Error('Network error'));
+    x.onload=()=>{if(x.status>=200&&x.status<300){try{res(JSON.parse(x.responseText));}catch(e){res({});}}else rej(new Error('Google Drive refused the file (HTTP '+x.status+')'));};
+    x.onerror=()=>rej(new Error('the browser blocked the transfer to Google Drive (network or CORS)'));
     x.send(file);
   });
 }
@@ -413,7 +417,7 @@ $('vids').addEventListener('change',async e=>{
       previews[r.id]=URL.createObjectURL(f);
       r.duration=Math.round(dur)||0;
       state.videos[i].file=r;delete state.videos[i].cover;renderVids();changed();
-    }catch(x){t.disabled=false;pg.hidden=true;err.textContent='Upload failed. Check your connection and try again.';}
+    }catch(x){t.disabled=false;pg.hidden=true;err.textContent='Upload failed: '+reason(x);console.error('[upload]',x);}
   }
 });
 $('vids').addEventListener('click',e=>{
@@ -441,7 +445,7 @@ async function makeCover(i,btn){
     const r=await uploadFile(f,'cover',p=>err.textContent=`Saving cover… ${Math.round(p*100)}%`);
     previews[r.id]=URL.createObjectURL(f);
     state.videos[i].cover={...r,at:Math.round(vid.currentTime*10)/10};renderVids();changed();
-  }catch(x){btn.disabled=false;err.textContent='Couldn\'t save the cover. Check your connection and try again.';}
+  }catch(x){btn.disabled=false;err.textContent='Couldn\'t save the cover: '+reason(x);console.error('[upload]',x);}
 }
 
 /* ---------- photos ---------- */
@@ -457,16 +461,16 @@ $('photos').addEventListener('change',e=>{const t=e.target;if(t.dataset.pk!==und
 $('photos').addEventListener('click',e=>{const b=e.target.closest('[data-prm]');if(!b)return;const [p]=state.photos.splice(+b.dataset.prm,1);renderPhotos();changed();if(p&&mode==='claude'&&assets)assets.delete(p.id).catch(()=>{});});
 $('photoIn').addEventListener('change',async e=>{
   const files=[...e.target.files],err=$('photoErr');e.target.disabled=true;err.textContent='';
-  let skipped=0;
+  let skipped=0;const why=[];
   for(const f of files){
-    if(f.size>MAX()){skipped++;continue;}
+    if(f.size>MAX()){skipped++;why.push(`${f.name}: too large (${mb(f.size)})`);continue;}
     try{
       const r=await uploadFile(f,'photo',p=>err.textContent=`Uploading ${f.name}… ${Math.round(p*100)}%`);
       previews[r.id]=URL.createObjectURL(f);
       state.photos.push({...r,kind:KINDS[Math.min(state.photos.length,2)]});renderPhotos();changed();
-    }catch(x){skipped++;}
+    }catch(x){skipped++;why.push(`${f.name}: ${reason(x)}`);console.error('[upload]',x);}
   }
-  err.textContent=skipped?`${skipped} photo(s) couldn't be uploaded (too large or a connection problem).`:'';
+  err.textContent=skipped?`${skipped} photo(s) couldn't be uploaded. ${why.join(' · ')}`:'';
   e.target.value='';e.target.disabled=false;
 });
 
