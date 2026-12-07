@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UGC Creator Intake</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, confident, creator-friendly; an agency onboarding tool.
+   IDEA: a creator's media kit being filled in, with her files dropped straight in.
+   PICTURE: the form itself, with a live progress rail; owner sees a submissions board.
+   COLOUR and TYPE: white / near-black ink, coral accent; Plus Jakarta Sans.
+   LAYOUT: one calm column, sticky progress, review and submit at the end. */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f5,#141215);--card:light-dark(#fff,#1e1b1f);--ink:light-dark(#1b1a1d,#f3efea);--mute:light-dark(#6b6670,#a8a1aa);--line:light-dark(#e8e1da,#332e34);--acc:#ff5a3c;--acc2:light-dark(#ffe6df,#3a201a);--ok:light-dark(#1d7a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--ink);color:var(--bg);padding:clamp(28px,5vw,56px) 0 clamp(24px,4vw,40px)}
+.hero .brand{font-weight:700;font-size:14px;opacity:.75}
+.hero h1{font-size:clamp(32px,6vw,48px);font-weight:800;margin:10px 0 12px}
+.hero p{max-width:58ch;margin:0;opacity:.85}
+.tabs{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
+.tab{font:inherit;font-weight:700;font-size:14px;min-height:42px;padding:0 16px;border-radius:99px;border:1.5px solid color-mix(in srgb,var(--bg) 35%,transparent);background:transparent;color:var(--bg);cursor:pointer}
+.tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.rail{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.rail .wrap{display:flex;align-items:center;gap:14px;padding-block:12px}
+.bar{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.pct{font-weight:700;font-size:14px;white-space:nowrap}
+.saved{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+</style>
+<header class="hero"><div class="wrap">
+  <div class="brand">Atei Devops · Creator onboarding</div>
+  <h1>Let's build your UGC portfolio</h1>
+  <p>Fill in what you can and upload your photos and videos right here. Everything saves as you go, so you can come back and finish later. Tap <b>Submit</b> at the end when you're done.</p>
+  <div class="tabs" id="tabs" hidden>
+    <button type="button" class="tab" data-tab="form" aria-selected="true">Intake form</button>
+    <button type="button" class="tab" data-tab="subs" aria-selected="false">Submissions <span id="subCount"></span></button>
+  </div>
+</div></header>
+<div class="rail" id="rail"><div class="wrap"><div class="bar"><i id="barFill"></i></div><span class="pct" id="pct">0%</span><span class="saved" id="saved">Connecting…</span></div></div>
+
+<style>
+main{padding:24px 0 64px}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px);margin-bottom:18px}
+section.card h2{font-size:22px;font-weight:800;display:flex;gap:10px;align-items:baseline}
+section.card h2 span{color:var(--acc);font-size:15px}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.full{grid-column:1/-1}
+label.f,.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;min-height:46px;width:100%}
+textarea{min-height:92px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;min-height:0}
+.chip span{display:inline-flex;align-items:center;min-height:42px;padding:0 15px;border:1.5px solid var(--line);border-radius:99px;font-size:14px;font-weight:600;cursor:pointer;user-select:none}
+.chip input:checked+span{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.btn{font:inherit;font-weight:700;font-size:15px;min-height:46px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost{min-height:38px;padding:0 12px;font-size:13px;color:var(--mute)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{background:var(--acc2);border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 14px}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap" id="formView">
+<form id="form" autocomplete="on" novalidate>
+
+<section class="card">
+  <h2><span>1</span>Basic details</h2>
+  <p class="hint">How brands will know and reach you.</p>
+  <div class="grid">
+    <label class="f">Full name<input name="fullName"></label>
+    <label class="f">Creator / stage name<input name="stageName" placeholder="If different"></label>
+    <label class="f">City / location<input name="city" placeholder="e.g. Nairobi"></label>
+    <label class="f">Available to travel for shoots?<select name="travel"><option value="">Choose</option><option>Yes</option><option>No</option><option>Depends</option></select></label>
+    <label class="f">Email<input type="email" name="email"></label>
+    <label class="f">WhatsApp number<input type="tel" name="whatsapp" placeholder="+254…"></label>
+    <div class="f full">Languages you create in<div class="chips" data-group="languages"></div></div>
+    <div class="f full">How should brands book you?<div class="chips" data-group="booking"></div></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span>2</span>About you</h2>
+  <p class="hint">This becomes the intro on your portfolio.</p>
+  <div class="grid">
+    <label class="f full">Short bio, in your own voice (2–3 sentences)<textarea name="bio"></textarea></label>
+    <label class="f full">Your vibe in 3 words<input name="vibe" placeholder="e.g. warm, funny, honest"></label>
+    <div class="f full">Niches you're strongest in<div class="chips" data-group="niches"></div>
+      <input name="nicheOther" placeholder="Other niche" aria-label="Other niche"></div>
+    <div class="f full">Content styles you do<div class="chips" data-group="styles"></div>
+      <input name="styleOther" placeholder="Other style" aria-label="Other style"></div>
+  </div>
+</section>
+
+<style>
+.vids{display:flex;flex-direction:column;gap:12px}
+.vid{border:1.5px dashed var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.vid .top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.vid .wide{grid-column:span 2}
+.up{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px}
+.up input[type=file]{border:0;padding:0;min-height:0;background:none;font-size:14px;width:auto;flex:1}
+.up video{width:120px;max-height:120px;border-radius:8px;background:#000}
+.up .fn{flex:1;font-weight:600;overflow-wrap:anywhere}
+.up .sz{color:var(--mute);white-space:nowrap}
+.err{color:var(--acc);font-weight:600;font-size:13px;width:100%}
+@media(max-width:600px){.vid{grid-template-columns:minmax(0,1fr)}.vid .wide{grid-column:auto}}
+</style>
+<section class="card">
+  <h2><span>3</span>Work samples</h2>
+  <p class="hint">Add your best 6–12 videos. Upload each MP4 (no watermark, 20 MB max) and tell us about it.</p>
+  <div class="vids" id="vids"></div>
+  <button type="button" class="btn" id="addVid" style="margin-top:12px">+ Add video</button>
+</section>
+
+<section class="card">
+  <h2><span>4</span>Brands and testimonials</h2>
+  <div class="grid" style="margin-top:14px">
+    <label class="f full">Brands you've worked with<textarea name="brands" placeholder="One per line"></textarea></label>
+    <label class="f">Permission to show their logos?<select name="logoPerm"><option value="">Choose</option><option>Yes</option><option>No</option><option>Some</option></select></label>
+    <label class="f">If some, which ones?<input name="logoWhich"></label>
+    <label class="f full">Client testimonials<textarea name="testimonials" placeholder="Quote — Name, Role, Company"></textarea></label>
+    <label class="f full">Agencies or platforms you're listed on<input name="platforms"></label>
+  </div>
+</section>
+
+<style>
+.soc{width:100%;border-collapse:collapse;margin-top:14px}
+.soc th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:0 6px 6px}
+.soc td{padding:5px 6px}
+.soc td:first-child{font-weight:700;white-space:nowrap;width:110px}
+@media(max-width:600px){.soc thead{display:none}.soc tr{display:grid;grid-template-columns:minmax(0,1fr);padding-block:10px;border-bottom:1px solid var(--line)}.soc td:first-child{width:auto}}
+</style>
+<section class="card">
+  <h2><span>5</span>Social media</h2>
+  <p class="hint">Follower counts are optional. Brands buy UGC for the content, not the audience.</p>
+  <table class="soc"><thead><tr><th>Platform</th><th>Handle</th><th>Followers</th><th>Avg. views</th></tr></thead><tbody id="socBody"></tbody></table>
+  <label class="f" style="margin-top:12px">Audience demographics (age, gender, top locations)<input name="demo"></label>
+</section>
+
+<style>
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:0 0 14px}
+.ph{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.ph img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:var(--line)}
+.ph .row{padding:8px;display:flex;flex-direction:column;gap:6px}
+.ph select{min-height:40px;padding:6px 8px;font-size:14px}
+.drop{display:flex;flex-wrap:wrap;align-items:center;gap:12px;border:1.5px dashed var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+.drop input{border:0;padding:0;min-height:0;background:none;width:auto;flex:1;font-size:14px}
+</style>
+<section class="card">
+  <h2><span>6</span>Photos and look</h2>
+  <p class="hint">Upload 3–5 clear photos: a headshot, a lifestyle shot and a behind-the-scenes shot (JPG or PNG, 20 MB max each).</p>
+  <div class="photos" id="photos"></div>
+  <div class="drop" id="photoDrop"><b>Add photos</b><input type="file" id="photoIn" accept="image/*" multiple aria-label="Upload photos"><span class="err" id="photoErr"></span></div>
+  <div class="grid">
+    <label class="f full">Colours or aesthetic you like<input name="aesthetic"></label>
+    <label class="f full">Portfolio sites or creators whose look you admire (links)<textarea name="inspo"></textarea></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span>7</span>Services and pricing</h2>
+  <div class="grid" style="margin-top:14px">
+    <label class="f full">Packages you offer<textarea name="packages" placeholder="e.g. 1 video — KES …, 3 videos — KES …, monthly retainer"></textarea></label>
+    <label class="f">Show rates on the site?<select name="showRates"><option value="">Choose</option><option>Show my rates</option><option>"Rates on request"</option></select></label>
+    <label class="f">Starting rate<input name="startRate" placeholder="KES"></label>
+    <div class="f full">Add-ons you offer<div class="chips" data-group="addons"></div></div>
+    <label class="f">Usual turnaround<input name="turnaround" placeholder="e.g. 5 working days"></label>
+    <label class="f">Revisions included<input name="revisions" placeholder="e.g. 1"></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span>8</span>Setup</h2>
+  <div class="grid" style="margin-top:14px">
+    <label class="f">Phone / camera model<input name="camera"></label>
+    <label class="f">Lighting<input name="lighting"></label>
+    <label class="f">Microphone<input name="mic"></label>
+    <div class="f full">Filming spaces available<div class="chips" data-group="spaces"></div></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span>9</span>Website details</h2>
+  <div class="grid" style="margin-top:14px">
+    <label class="f">Already own a domain?<select name="ownDomain"><option value="">Choose</option><option>Yes</option><option>No</option></select></label>
+    <label class="f">Domain name (owned or preferred)<input name="domain" placeholder="e.g. yourname.co.ke"></label>
+    <label class="f full">Format<select name="format"><option value="">Choose</option><option>Full portfolio website</option><option>Link-in-bio page</option><option>Not sure</option></select></label>
+    <label class="f full">Anything else we should know?<textarea name="extra"></textarea></label>
+  </div>
+</section>
+</form>
+
+<style>
+.out{background:var(--ink);color:var(--bg);border-radius:18px;padding:clamp(18px,3vw,28px)}
+.out h2{font-size:26px;font-weight:800}
+.out p{opacity:.85;margin:8px 0 16px}
+.out pre,.sub pre{white-space:pre-wrap;border-radius:12px;padding:14px;font:13px/1.5 ui-monospace,monospace;max-height:360px;overflow:auto;margin:0 0 16px}
+.out pre{background:color-mix(in srgb,var(--bg) 8%,transparent)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.out .btn:not(.pri){background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 35%,transparent)}
+.miss{font-size:14px;color:var(--acc);font-weight:600;margin:0 0 12px}
+.done{font-weight:700;color:#5fd39a;margin:12px 0 0}
+</style>
+<section class="out">
+  <h2>Review and submit</h2>
+  <p>Here's everything you've filled in. Check it, then submit it to Atei Devops. You can still edit after submitting.</p>
+  <p class="miss" id="miss"></p>
+  <pre id="summary"></pre>
+  <div class="acts">
+    <button type="button" class="btn pri" id="submitBtn">Submit to Atei Devops</button>
+    <a class="btn" id="waBtn" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
+    <button type="button" class="btn" id="copyBtn">Copy answers</button>
+  </div>
+  <p class="done" id="doneMsg" hidden></p>
+</section>
+</main>
+
+<style>
+.subs{display:flex;flex-direction:column;gap:18px}
+.sub{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,26px)}
+.sub header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:baseline;margin-bottom:12px}
+.sub h3{font-size:22px;font-weight:800}
+.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--line);white-space:nowrap}
+.pill.s{background:var(--ok);color:var(--card)}
+.meta{color:var(--mute);font-size:13px}
+.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:12px 0 16px}
+.media figure{margin:0;border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.media img,.media video{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#000}
+.media figcaption{font-size:12px;padding:6px 8px;overflow-wrap:anywhere}
+.media figcaption a{color:inherit}
+.sub pre{background:var(--bg)}
+.empty{text-align:center;color:var(--mute);padding:48px 16px;border:1.5px dashed var(--line);border-radius:18px}
+</style>
+<main class="wrap" id="subsView" hidden>
+  <div class="subs" id="subs"><p class="empty">Loading submissions…</p></div>
+</main>
+
+<script>
+{
+const AGENCY_WA=''; // Atei Devops WhatsApp number, digits only, e.g. 2547XXXXXXXX. Empty = she picks the chat.
+const KEY='atei-ugc-intake-v2', MAX=20*1024*1024;
+const OPTS={
+  languages:['English','Swahili','Sheng','Other'],
+  booking:['Email','WhatsApp','Form on site'],
+  niches:['Beauty & skincare','Fashion','Tech & gadgets','Food & drinks','Fintech & apps','Lifestyle','Fitness','Parenting & family','Travel'],
+  styles:['Unboxing','Tutorials / how-to','Testimonials / reviews','Voiceovers','Skits','GRWM','Product demos','Street interviews'],
+  addons:['Raw footage','Extra hooks / variations','Usage rights','Paid ad rights','Whitelisting','Rush delivery'],
+  spaces:['Home','Studio','Outdoor']
+};
+const PLAT=['TikTok','Instagram','YouTube','X','Other'];
+const KINDS=['Headshot','Lifestyle','Behind the scenes','Other'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mb=b=>(b/1048576).toFixed(1)+' MB';
+const blob=id=>'/_blob/'+encodeURIComponent(id);
+const $=id=>document.getElementById(id);
+const form=$('form');
+
+let state={answers:{},videos:[{}],photos:[],status:'draft'};
+let db=null,user=null,assets=null,uid=null,ref=null,canWrite=false,isOwner=false;
+
+/* ---------- build static controls ---------- */
+for(const el of document.querySelectorAll('[data-group]')){
+  const g=el.dataset.group;
+  el.innerHTML=OPTS[g].map(o=>`<label class="chip"><input type="checkbox" name="${g}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('');
+}
+$('socBody').innerHTML=PLAT.map(p=>{const k=p.toLowerCase();return `<tr><td>${p}</td><td><input name="soc_${k}_h" placeholder="@handle" aria-label="${p} handle"></td><td><input name="soc_${k}_f" inputmode="numeric" aria-label="${p} followers"></td><td><input name="soc_${k}_v" inputmode="numeric" aria-label="${p} average views"></td></tr>`}).join('');
+
+/* ---------- answers <-> form ---------- */
+function readForm(){
+  const o={};
+  for(const el of form.elements){
+    if(!el.name)continue;
+    if(el.type==='checkbox'){(o[el.name]??=[]);if(el.checked)o[el.name].push(el.value);}
+    else o[el.name]=el.value.trim();
+  }
+  return o;
+}
+function fillForm(o){
+  for(const el of form.elements){
+    if(!el.name||!(el.name in o))continue;
+    if(el.type==='checkbox')el.checked=(o[el.name]||[]).includes(el.value);
+    else el.value=o[el.name]??'';
+  }
+}
+
+/* ---------- videos ---------- */
+const VF=[['brand','Brand',''],['product','Product',''],['platform','Platform','TikTok, IG…'],['results','Results','Views, CTR, sales…','wide']];
+function renderVids(){
+  const up=!!assets&&canWrite;
+  $('vids').innerHTML=state.videos.map((v,i)=>`<div class="vid">
+    <div class="top">Video ${i+1}<button type="button" class="btn ghost" data-rm="${i}">Remove</button></div>
+    ${VF.map(([k,l,p,w])=>`<label class="f ${w||''}">${l}<input data-i="${i}" data-k="${k}" value="${esc(v[k])}" placeholder="${esc(p)}"></label>`).join('')}
+    <label class="f">Goal<select data-i="${i}" data-k="goal">${['','Awareness','Sales','App installs','Other'].map(o=>`<option value="${o}" ${v.goal===o?'selected':''}>${o||'Choose'}</option>`).join('')}</select></label>
+    <label class="f">OK to show publicly?<select data-i="${i}" data-k="public">${['','Yes','No'].map(o=>`<option value="${o}" ${v.public===o?'selected':''}>${o||'Choose'}</option>`).join('')}</select></label>
+    <div class="up">${v.file?`<video src="${blob(v.file.id)}" preload="metadata" muted playsinline></video><span class="fn">${esc(v.file.name)}</span><span class="sz">${mb(v.file.size)}</span><button type="button" class="btn ghost" data-unvid="${i}">Remove file</button>`
+      :up?`<b>Video file</b><input type="file" accept="video/*" data-vfile="${i}" aria-label="Upload video ${i+1}">`
+      :`<span class="fn" style="font-weight:500;color:var(--mute)">Uploads aren't available in this view. Send this video to the shared folder instead.</span>`}
+      <span class="err" data-verr="${i}"></span></div>
+  </div>`).join('');
+  $('addVid').disabled=state.videos.length>=12;
+}
+$('vids').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){state.videos[+t.dataset.i][t.dataset.k]=t.value;changed();}});
+$('vids').addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.dataset.k){state.videos[+t.dataset.i][t.dataset.k]=t.value;changed();return;}
+  if(t.dataset.vfile!==undefined&&t.files[0]){
+    const i=+t.dataset.vfile,f=t.files[0],err=document.querySelector(`[data-verr="${i}"]`);
+    if(f.size>MAX){err.textContent=`This file is ${mb(f.size)}. The limit is 20 MB, so compress it or send it to the shared folder.`;t.value='';return;}
+    t.disabled=true;err.textContent='Uploading… keep this page open.';
+    try{const r=await assets.upload(f);state.videos[i].file={id:r.id,name:f.name,size:r.sizeBytes||f.size,type:r.contentType||f.type};renderVids();changed();}
+    catch(x){t.disabled=false;err.textContent='Upload failed. Check your connection and try again.';}
+  }
+});
+$('vids').addEventListener('click',e=>{
+  const rm=e.target.closest('[data-rm]'),un=e.target.closest('[data-unvid]');
+  if(rm){state.videos.splice(+rm.dataset.rm,1);if(!state.videos.length)state.videos.push({});renderVids();changed();}
+  if(un){const i=+un.dataset.unvid,id=state.videos[i].file?.id;delete state.videos[i].file;renderVids();changed();if(id&&assets)assets.delete(id).catch(()=>{});}
+});
+$('addVid').addEventListener('click',()=>{if(state.videos.length<12){state.videos.push({});renderVids();changed();document.querySelector('#vids .vid:last-child input').focus();}});
+
+/* ---------- photos ---------- */
+function renderPhotos(){
+  $('photos').innerHTML=state.photos.map((p,i)=>`<div class="ph"><img src="${blob(p.id)}" alt="${esc(p.kind||'Photo')}" loading="lazy"><div class="row">
+    <select data-pk="${i}" aria-label="Photo type">${KINDS.map(k=>`<option ${p.kind===k?'selected':''}>${k}</option>`).join('')}</select>
+    <button type="button" class="btn ghost" data-prm="${i}">Remove</button></div></div>`).join('');
+  $('photoDrop').hidden=!(assets&&canWrite);
+}
+$('photos').addEventListener('change',e=>{const t=e.target;if(t.dataset.pk!==undefined){state.photos[+t.dataset.pk].kind=t.value;changed();}});
+$('photos').addEventListener('click',e=>{const b=e.target.closest('[data-prm]');if(!b)return;const [p]=state.photos.splice(+b.dataset.prm,1);renderPhotos();changed();if(p&&assets)assets.delete(p.id).catch(()=>{});});
+$('photoIn').addEventListener('change',async e=>{
+  const files=[...e.target.files],err=$('photoErr');e.target.disabled=true;err.textContent='';
+  let skipped=0;
+  for(const f of files){
+    if(f.size>MAX){skipped++;continue;}
+    err.textContent=`Uploading ${f.name}…`;
+    try{const r=await assets.upload(f);state.photos.push({id:r.id,name:f.name,size:r.sizeBytes||f.size,kind:KINDS[Math.min(state.photos.length,2)]});renderPhotos();changed();}
+    catch(x){skipped++;}
+  }
+  err.textContent=skipped?`${skipped} photo(s) couldn't be uploaded (over 20 MB or a connection problem).`:'';
+  e.target.value='';e.target.disabled=false;
+});
+
+/* ---------- summary ---------- */
+const L=(label,v)=>v&&(!Array.isArray(v)||v.length)?`${label}: ${Array.isArray(v)?v.join(', '):v}\n`:'';
+function summary(s){
+  const o=s.answers||{},vids=s.videos||[],ph=s.photos||[];
+  let t=`*UGC PORTFOLIO INTAKE — ${o.fullName||'(name)'}*\n\n`;
+  t+=`*1. Basic details*\n`+L('Name',o.fullName)+L('Creator name',o.stageName)+L('Location',o.city)+L('Travel',o.travel)+L('Languages',o.languages)+L('Email',o.email)+L('WhatsApp',o.whatsapp)+L('Booking',o.booking)+'\n';
+  t+=`*2. About*\n`+L('Bio',o.bio)+L('Vibe',o.vibe)+L('Niches',[...(o.niches||[]),o.nicheOther].filter(Boolean))+L('Styles',[...(o.styles||[]),o.styleOther].filter(Boolean))+'\n';
+  t+=`*3. Work samples*\n`;
+  vids.forEach((v,i)=>{
+    if(!['brand','product','platform','goal','results','public'].some(k=>v[k])&&!v.file)return;
+    t+=`${i+1}. ${[v.brand,v.product].filter(Boolean).join(' — ')||'Video'}`+(v.platform?` (${v.platform})`:'')+'\n';
+    t+=[v.goal&&`   Goal: ${v.goal}`,v.results&&`   Results: ${v.results}`,v.public&&`   Public: ${v.public}`,`   File: ${v.file?v.file.name+' (uploaded)':'not uploaded'}`].filter(Boolean).join('\n')+'\n';
+  });
+  t+='\n'+`*4. Brands & testimonials*\n`+L('Brands',o.brands)+L('Logo permission',o.logoPerm)+L('Logos OK for',o.logoWhich)+L('Testimonials',o.testimonials)+L('Listed on',o.platforms)+'\n';
+  t+=`*5. Social media*\n`;
+  for(const p of PLAT){const k=p.toLowerCase(),h=o[`soc_${k}_h`],f=o[`soc_${k}_f`],v=o[`soc_${k}_v`];if(h||f||v)t+=`${p}: ${h||'-'}`+(f?` · ${f} followers`:'')+(v?` · ${v} avg views`:'')+'\n';}
+  t+=L('Audience',o.demo)+'\n';
+  t+=`*6. Photos & look*\n`+(ph.length?`Photos uploaded: ${ph.length} (${ph.map(p=>p.kind).join(', ')})\n`:'')+L('Aesthetic',o.aesthetic)+L('Inspiration',o.inspo)+'\n';
+  t+=`*7. Services & pricing*\n`+L('Packages',o.packages)+L('Rates display',o.showRates)+L('Starting rate',o.startRate)+L('Add-ons',o.addons)+L('Turnaround',o.turnaround)+L('Revisions',o.revisions)+'\n';
+  t+=`*8. Setup*\n`+L('Camera',o.camera)+L('Lighting',o.lighting)+L('Mic',o.mic)+L('Spaces',o.spaces)+'\n';
+  t+=`*9. Website*\n`+L('Owns domain',o.ownDomain)+L('Domain',o.domain)+L('Format',o.format)+L('Notes',o.extra);
+  return t.trim();
+}
+
+/* ---------- progress ---------- */
+const KEYF=['fullName','city','email','whatsapp','bio','vibe','niches','styles','brands','packages','camera','format'];
+function progress(){
+  const o=state.answers;
+  const vidFiles=state.videos.filter(v=>v.file).length;
+  const filled=KEYF.filter(k=>Array.isArray(o[k])?o[k].length:o[k]).length+Math.min(vidFiles,6)/6*3+Math.min(state.photos.length,3)/3*2;
+  const pct=Math.round(filled/(KEYF.length+5)*100);
+  $('barFill').style.width=pct+'%';$('pct').textContent=pct+'%';
+  const miss=[];
+  if(!o.fullName)miss.push('your name');
+  if(!o.whatsapp&&!o.email)miss.push('a contact');
+  if(!vidFiles&&!state.videos.some(v=>v.brand))miss.push('at least one video');
+  if(!state.photos.length)miss.push('photos');
+  $('miss').textContent=miss.length?'Still missing: '+miss.join(', ')+'.':'';
+}
+
+/* ---------- saving ---------- */
+const status=t=>$('saved').textContent=t;
+let timer,writing=false,again=false;
+function changed(){
+  state.answers=readForm();
+  const s=summary(state);
+  $('summary').textContent=s;
+  $('waBtn').href=`https://wa.me/${AGENCY_WA}?text=`+encodeURIComponent(s);
+  progress();
+  try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
+  clearTimeout(timer);
+  if(ref&&canWrite){status('Saving…');timer=setTimeout(flush,1200);}
+}
+async function flush(){
+  if(!ref||!canWrite)return;
+  if(writing){again=true;return;}
+  writing=true;
+  try{await ref.set({...JSON.parse(JSON.stringify(state)),uid,updatedAt:Date.now()});status(state.status==='submitted'?'Submitted · changes saved':'Saved to Atei Devops');}
+  catch(e){
+    if(e?.code==='invalid_argument'){canWrite=false;status('Saved on this device only');renderVids();renderPhotos();}
+    else if(e?.code==='quota_exceeded')status('Storage full — tell Atei Devops');
+    else status('Not saved yet — retrying');
+    if(e?.code==='unavailable')setTimeout(flush,2500);
+  }
+  writing=false;
+  if(again){again=false;flush();}
+}
+form.addEventListener('input',changed);
+form.addEventListener('change',changed);
+form.addEventListener('submit',e=>e.preventDefault());
+
+$('submitBtn').addEventListener('click',async()=>{
+  state.status='submitted';state.submittedAt=Date.now();changed();clearTimeout(timer);
+  const m=$('doneMsg');m.hidden=false;
+  if(ref&&canWrite){m.textContent='Submitting…';await flush();m.textContent=canWrite?'Submitted ✓ Atei Devops can now see your answers, photos and videos.':'Couldn\'t submit here. Use "Send on WhatsApp" instead.';}
+  else m.textContent='This view can\'t submit online. Tap "Send on WhatsApp" to send your answers, and share your files through the folder link.';
+});
+$('copyBtn').addEventListener('click',async e=>{
+  const b=e.currentTarget;
+  try{await navigator.clipboard.writeText($('summary').textContent);b.textContent='Copied ✓';}
+  catch(err){const r=document.createRange();r.selectNodeContents($('summary'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent='Selected — press copy';}
+  setTimeout(()=>b.textContent='Copy answers',2000);
+});
+
+/* ---------- owner: submissions board ---------- */
+function renderSubs(snap){
+  const docs=snap.docs.filter(d=>d.exists);
+  $('subCount').textContent=docs.length?`(${docs.length})`:'';
+  if(!docs.length){$('subs').innerHTML='<p class="empty">No submissions yet. Share this page with your talent and her answers will show up here as she fills them in.</p>';return;}
+  $('subs').innerHTML=docs.map(d=>{
+    const s=d.data(),o=s.answers||{},vids=(s.videos||[]).filter(v=>v.file),ph=s.photos||[];
+    const when=s.updatedAt?new Date(s.updatedAt).toLocaleString():'';
+    return `<article class="sub"><header><h3>${esc(o.fullName||o.stageName||'Unnamed creator')}</h3>
+      <span class="pill ${s.status==='submitted'?'s':''}">${s.status==='submitted'?'Submitted':'In progress'}</span></header>
+      <div class="meta">Last updated ${esc(when)} · ${ph.length} photo(s) · ${vids.length} video(s)</div>
+      <div class="media">${ph.map(p=>`<figure><img src="${blob(p.id)}" alt="${esc(p.kind)}" loading="lazy"><figcaption>${esc(p.kind)} · <a href="${blob(p.id)}" target="_blank" rel="noopener">Open</a></figcaption></figure>`).join('')}
+      ${vids.map(v=>`<figure><video src="${blob(v.file.id)}" controls preload="metadata" playsinline></video><figcaption>${esc(v.brand||v.file.name)} · <a href="${blob(v.file.id)}" target="_blank" rel="noopener">Open</a></figcaption></figure>`).join('')}</div>
+      <details><summary style="cursor:pointer;font-weight:700;margin-bottom:10px">All answers</summary><pre>${esc(summary(s))}</pre></details>
+    </article>`;
+  }).join('');
+}
+function showTab(t){
+  for(const b of document.querySelectorAll('.tab'))b.setAttribute('aria-selected',b.dataset.tab===t);
+  $('formView').hidden=t!=='form';$('rail').hidden=t!=='form';$('subsView').hidden=t!=='subs';
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)showTab(b.dataset.tab);});
+
+/* ---------- start ---------- */
+try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&l.answers)state=l;}catch(e){}
+if(!state.videos?.length)state.videos=[{}];
+state.photos??=[];
+fillForm(state.answers);renderVids();renderPhotos();changed();
+status('Connecting…');
+
+(async()=>{
+  const cl=window.claude;
+  if(!cl?.use){status('Saved on this device only');return;}
+  [user,db,assets]=await Promise.all([cl.use('user'),cl.use('db'),cl.use('assets')]).catch(()=>[null,null,null]);
+  uid=user?await user.id().catch(()=>null):null;
+  isOwner=user?((await user.isOwner().catch(()=>false))??false):false;
+  const cw=user?await user.can('data.write').catch(()=>null):null;
+  if(db&&uid){
+    ref=db.doc('submissions/'+uid);
+    canWrite=cw!==false;
+    try{
+      const snap=await ref.get();
+      if(snap.exists){const d=snap.data();state={answers:d.answers||{},videos:d.videos?.length?d.videos:[{}],photos:d.photos||[],status:d.status||'draft',submittedAt:d.submittedAt};fillForm(state.answers);}
+      else if(canWrite&&(Object.keys(state.answers).length||state.photos.length))flush();
+    }catch(e){}
+    status(canWrite?(state.status==='submitted'?'Submitted · changes save automatically':'Saving to Atei Devops'):'Saved on this device only');
+  }else status('Saved on this device only');
+  renderVids();renderPhotos();changed();
+
+  if(isOwner&&db){
+    $('tabs').hidden=false;
+    let loaded=false;
+    const tm=setTimeout(()=>{if(!loaded)$('subs').innerHTML='<p class="empty">Submissions can\'t be reached yet. Check your connection.</p>';},10000);
+    db.collection('submissions').orderBy('updatedAt','desc').onSnapshot(s=>{loaded=true;clearTimeout(tm);renderSubs(s);},()=>{clearTimeout(tm);$('subs').innerHTML='<p class="empty">Couldn\'t load submissions.</p>';});
+  }
+})();
+}
+</script>
+</body>
+</html>
