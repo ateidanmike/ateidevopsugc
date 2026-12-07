@@ -1,12 +1,9 @@
 # Atei Devops — UGC Creator Intake
 
-Onboarding form for new UGC talent: basic details, bio, work samples, brands, socials, photos, pricing, setup and website preferences.
+Onboarding form for new UGC talent. Creators fill in their details and upload their videos and photos. Everything lands in your Google Drive and a Google Sheet, and you get an email for each submission.
 
-## Files
-- `index.html` — the full form (single self-contained page).
+- `index.html` — the form (a single self-contained page; host it on GitHub Pages or your own site)
+- `apps-script/` — Google Apps Script backend that receives the uploads and answers
+- **[SETUP.md](SETUP.md)** — a 10-minute setup guide
 
-## How it behaves
-- **On claude.ai (artifact):** answers save to the artifact database, photos and videos upload (20 MB max per file), and the owner sees a **Submissions** tab.
-- **Anywhere else (e.g. GitHub Pages):** answers save in the browser (localStorage). Uploads and the submissions board are hidden; the creator sends her answers with **Send on WhatsApp** or **Copy answers**.
-
-Set the agency WhatsApp number in `index.html` (`AGENCY_WA`, digits only, e.g. `2547XXXXXXXX`) so the button opens your chat directly.
+Until `ENDPOINT` is set in `index.html`, the form works offline. Answers save in the creator's browser and she sends them with **Send on WhatsApp** or **Copy answers**.

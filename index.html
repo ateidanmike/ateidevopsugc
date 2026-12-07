@@ -117,11 +117,13 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .up .fn{flex:1;font-weight:600;overflow-wrap:anywhere}
 .up .sz{color:var(--mute);white-space:nowrap}
 .err{color:var(--acc);font-weight:600;font-size:13px;width:100%}
+.prog{width:100%;height:6px;border-radius:99px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);width:0}
+.ph .ph0{aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-size:13px;color:var(--mute);background:var(--line);overflow-wrap:anywhere}
 @media(max-width:600px){.vid{grid-template-columns:minmax(0,1fr)}.vid .wide{grid-column:auto}}
 </style>
 <section class="card">
   <h2><span>3</span>Work samples</h2>
-  <p class="hint">Add your best 6–12 videos. Upload each MP4 (no watermark, 20 MB max) and tell us about it.</p>
+  <p class="hint">Add your best 6–12 videos. Upload each video (MP4, no watermark) and tell us about it. <span class="limit"></span></p>
   <div class="vids" id="vids"></div>
   <button type="button" class="btn" id="addVid" style="margin-top:12px">+ Add video</button>
 </section>
@@ -162,7 +164,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 </style>
 <section class="card">
   <h2><span>6</span>Photos and look</h2>
-  <p class="hint">Upload 3–5 clear photos: a headshot, a lifestyle shot and a behind-the-scenes shot (JPG or PNG, 20 MB max each).</p>
+  <p class="hint">Upload 3–5 clear photos: a headshot, a lifestyle shot and a behind-the-scenes shot (JPG or PNG). <span class="limit"></span></p>
   <div class="photos" id="photos"></div>
   <div class="drop" id="photoDrop"><b>Add photos</b><input type="file" id="photoIn" accept="image/*" multiple aria-label="Upload photos"><span class="err" id="photoErr"></span></div>
   <div class="grid">
@@ -251,8 +253,12 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 
 <script>
 {
+/* ================= SETTINGS ================= */
+const ENDPOINT=''; // Paste your Google Apps Script web app URL here (ends in /exec). See SETUP.md.
 const AGENCY_WA=''; // Atei Devops WhatsApp number, digits only, e.g. 2547XXXXXXXX. Empty = she picks the chat.
-const KEY='atei-ugc-intake-v2', MAX=20*1024*1024;
+/* ============================================ */
+
+const KEY='atei-ugc-intake-v3';
 const OPTS={
   languages:['English','Swahili','Sheng','Other'],
   booking:['Email','WhatsApp','Form on site'],
@@ -265,12 +271,50 @@ const PLAT=['TikTok','Instagram','YouTube','X','Other'];
 const KINDS=['Headshot','Lifestyle','Behind the scenes','Other'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mb=b=>(b/1048576).toFixed(1)+' MB';
-const blob=id=>'/_blob/'+encodeURIComponent(id);
+const safeUrl=u=>typeof u==='string'&&(u.startsWith('https://')||u.startsWith('/_blob/'))?u:'';
 const $=id=>document.getElementById(id);
 const form=$('form');
+const previews={}; // file id -> local object URL (this visit only)
 
 let state={answers:{},videos:[{}],photos:[],status:'draft'};
+let mode='local'; // 'claude' | 'drive' | 'local'
 let db=null,user=null,assets=null,uid=null,ref=null,canWrite=false,isOwner=false;
+const MAX=()=>mode==='claude'?20*1048576:1024*1048576;
+const canUpload=()=>(mode==='claude'&&assets&&canWrite)||mode==='drive';
+
+function sid(){
+  if(!state.sid)state.sid=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)).replace(/-/g,'').slice(0,12);
+  return state.sid;
+}
+
+/* ---------- Google Drive backend ---------- */
+async function api(body){
+  const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  const j=await r.json();
+  if(!j.ok)throw new Error(j.error||'Server error');
+  return j;
+}
+function putFile(url,file,onp){
+  return new Promise((res,rej)=>{
+    const x=new XMLHttpRequest();
+    x.open('PUT',url);
+    x.upload.onprogress=e=>e.lengthComputable&&onp(e.loaded/e.total);
+    x.onload=()=>{if(x.status>=200&&x.status<300){try{res(JSON.parse(x.responseText));}catch(e){res({});}}else rej(new Error('Upload failed ('+x.status+')'));};
+    x.onerror=()=>rej(new Error('Network error'));
+    x.send(file);
+  });
+}
+async function uploadFile(f,kind,onp){
+  if(mode==='claude'){
+    onp(.5);
+    const r=await assets.upload(f);
+    return {id:r.id,name:f.name,size:r.sizeBytes||f.size,type:r.contentType||f.type,url:'/_blob/'+encodeURIComponent(r.id)};
+  }
+  const init=await api({action:'init',sid:sid(),creator:state.answers.fullName||'',kind,filename:f.name,mimeType:f.type||'application/octet-stream',size:f.size,origin:location.origin});
+  const d=await putFile(init.uploadUrl,f,onp);
+  const id=d.id||init.fileHint||f.name;
+  return {id,name:f.name,size:f.size,type:f.type,url:d.id?'https://drive.google.com/file/d/'+d.id+'/view':''};
+}
 
 /* ---------- build static controls ---------- */
 for(const el of document.querySelectorAll('[data-group]')){
@@ -296,20 +340,29 @@ function fillForm(o){
     else el.value=o[el.name]??'';
   }
 }
+function limits(){
+  const t=canUpload()?`Max ${mode==='claude'?'20 MB':'1 GB'} per file.`:'Uploads aren\'t available here, so send files through the shared folder.';
+  for(const el of document.querySelectorAll('.limit'))el.textContent=t;
+}
 
 /* ---------- videos ---------- */
 const VF=[['brand','Brand',''],['product','Product',''],['platform','Platform','TikTok, IG…'],['results','Results','Views, CTR, sales…','wide']];
+function fileView(file,isVideo){
+  const src=previews[file.id]||(mode==='claude'?'/_blob/'+encodeURIComponent(file.id):'');
+  const link=safeUrl(file.url);
+  return (src?(isVideo?`<video src="${esc(src)}" preload="metadata" muted playsinline></video>`:''):'')+
+    `<span class="fn">${esc(file.name)} ✓</span><span class="sz">${mb(file.size)}</span>`+(link&&mode==='drive'?`<a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener">Open</a>`:'');
+}
 function renderVids(){
-  const up=!!assets&&canWrite;
   $('vids').innerHTML=state.videos.map((v,i)=>`<div class="vid">
     <div class="top">Video ${i+1}<button type="button" class="btn ghost" data-rm="${i}">Remove</button></div>
     ${VF.map(([k,l,p,w])=>`<label class="f ${w||''}">${l}<input data-i="${i}" data-k="${k}" value="${esc(v[k])}" placeholder="${esc(p)}"></label>`).join('')}
     <label class="f">Goal<select data-i="${i}" data-k="goal">${['','Awareness','Sales','App installs','Other'].map(o=>`<option value="${o}" ${v.goal===o?'selected':''}>${o||'Choose'}</option>`).join('')}</select></label>
     <label class="f">OK to show publicly?<select data-i="${i}" data-k="public">${['','Yes','No'].map(o=>`<option value="${o}" ${v.public===o?'selected':''}>${o||'Choose'}</option>`).join('')}</select></label>
-    <div class="up">${v.file?`<video src="${blob(v.file.id)}" preload="metadata" muted playsinline></video><span class="fn">${esc(v.file.name)}</span><span class="sz">${mb(v.file.size)}</span><button type="button" class="btn ghost" data-unvid="${i}">Remove file</button>`
-      :up?`<b>Video file</b><input type="file" accept="video/*" data-vfile="${i}" aria-label="Upload video ${i+1}">`
-      :`<span class="fn" style="font-weight:500;color:var(--mute)">Uploads aren't available in this view. Send this video to the shared folder instead.</span>`}
-      <span class="err" data-verr="${i}"></span></div>
+    <div class="up">${v.file?fileView(v.file,true)+`<button type="button" class="btn ghost" data-unvid="${i}">Remove file</button>`
+      :canUpload()?`<b>Video file</b><input type="file" accept="video/*" data-vfile="${i}" aria-label="Upload video ${i+1}">`
+      :`<span class="fn" style="font-weight:500;color:var(--mute)">Uploads aren't available here. Send this video through the shared folder.</span>`}
+      <div class="prog" data-vprog="${i}" hidden><i></i></div><span class="err" data-verr="${i}"></span></div>
   </div>`).join('');
   $('addVid').disabled=state.videos.length>=12;
 }
@@ -318,39 +371,46 @@ $('vids').addEventListener('change',async e=>{
   const t=e.target;
   if(t.dataset.k){state.videos[+t.dataset.i][t.dataset.k]=t.value;changed();return;}
   if(t.dataset.vfile!==undefined&&t.files[0]){
-    const i=+t.dataset.vfile,f=t.files[0],err=document.querySelector(`[data-verr="${i}"]`);
-    if(f.size>MAX){err.textContent=`This file is ${mb(f.size)}. The limit is 20 MB, so compress it or send it to the shared folder.`;t.value='';return;}
-    t.disabled=true;err.textContent='Uploading… keep this page open.';
-    try{const r=await assets.upload(f);state.videos[i].file={id:r.id,name:f.name,size:r.sizeBytes||f.size,type:r.contentType||f.type};renderVids();changed();}
-    catch(x){t.disabled=false;err.textContent='Upload failed. Check your connection and try again.';}
+    const i=+t.dataset.vfile,f=t.files[0],err=document.querySelector(`[data-verr="${i}"]`),pg=document.querySelector(`[data-vprog="${i}"]`);
+    if(f.size>MAX()){err.textContent=`This file is ${mb(f.size)}. The limit is ${mode==='claude'?'20 MB':'1 GB'}, so compress it first.`;t.value='';return;}
+    t.disabled=true;pg.hidden=false;err.textContent='Uploading… keep this page open.';
+    try{
+      const r=await uploadFile(f,'video',p=>{pg.firstChild.style.width=Math.round(p*100)+'%';err.textContent=`Uploading… ${Math.round(p*100)}%`;});
+      previews[r.id]=URL.createObjectURL(f);
+      state.videos[i].file=r;renderVids();changed();
+    }catch(x){t.disabled=false;pg.hidden=true;err.textContent='Upload failed. Check your connection and try again.';}
   }
 });
 $('vids').addEventListener('click',e=>{
   const rm=e.target.closest('[data-rm]'),un=e.target.closest('[data-unvid]');
   if(rm){state.videos.splice(+rm.dataset.rm,1);if(!state.videos.length)state.videos.push({});renderVids();changed();}
-  if(un){const i=+un.dataset.unvid,id=state.videos[i].file?.id;delete state.videos[i].file;renderVids();changed();if(id&&assets)assets.delete(id).catch(()=>{});}
+  if(un){const i=+un.dataset.unvid,id=state.videos[i].file?.id;delete state.videos[i].file;renderVids();changed();if(id&&mode==='claude'&&assets)assets.delete(id).catch(()=>{});}
 });
 $('addVid').addEventListener('click',()=>{if(state.videos.length<12){state.videos.push({});renderVids();changed();document.querySelector('#vids .vid:last-child input').focus();}});
 
 /* ---------- photos ---------- */
 function renderPhotos(){
-  $('photos').innerHTML=state.photos.map((p,i)=>`<div class="ph"><img src="${blob(p.id)}" alt="${esc(p.kind||'Photo')}" loading="lazy"><div class="row">
+  $('photos').innerHTML=state.photos.map((p,i)=>{
+    const src=previews[p.id]||(mode==='claude'?'/_blob/'+encodeURIComponent(p.id):'');
+    return `<div class="ph">${src?`<img src="${esc(src)}" alt="${esc(p.kind||'Photo')}" loading="lazy">`:`<div class="ph0">${esc(p.name)} ✓</div>`}<div class="row">
     <select data-pk="${i}" aria-label="Photo type">${KINDS.map(k=>`<option ${p.kind===k?'selected':''}>${k}</option>`).join('')}</select>
-    <button type="button" class="btn ghost" data-prm="${i}">Remove</button></div></div>`).join('');
-  $('photoDrop').hidden=!(assets&&canWrite);
+    <button type="button" class="btn ghost" data-prm="${i}">Remove</button></div></div>`;}).join('');
+  $('photoDrop').hidden=!canUpload();
 }
 $('photos').addEventListener('change',e=>{const t=e.target;if(t.dataset.pk!==undefined){state.photos[+t.dataset.pk].kind=t.value;changed();}});
-$('photos').addEventListener('click',e=>{const b=e.target.closest('[data-prm]');if(!b)return;const [p]=state.photos.splice(+b.dataset.prm,1);renderPhotos();changed();if(p&&assets)assets.delete(p.id).catch(()=>{});});
+$('photos').addEventListener('click',e=>{const b=e.target.closest('[data-prm]');if(!b)return;const [p]=state.photos.splice(+b.dataset.prm,1);renderPhotos();changed();if(p&&mode==='claude'&&assets)assets.delete(p.id).catch(()=>{});});
 $('photoIn').addEventListener('change',async e=>{
   const files=[...e.target.files],err=$('photoErr');e.target.disabled=true;err.textContent='';
   let skipped=0;
   for(const f of files){
-    if(f.size>MAX){skipped++;continue;}
-    err.textContent=`Uploading ${f.name}…`;
-    try{const r=await assets.upload(f);state.photos.push({id:r.id,name:f.name,size:r.sizeBytes||f.size,kind:KINDS[Math.min(state.photos.length,2)]});renderPhotos();changed();}
-    catch(x){skipped++;}
+    if(f.size>MAX()){skipped++;continue;}
+    try{
+      const r=await uploadFile(f,'photo',p=>err.textContent=`Uploading ${f.name}… ${Math.round(p*100)}%`);
+      previews[r.id]=URL.createObjectURL(f);
+      state.photos.push({...r,kind:KINDS[Math.min(state.photos.length,2)]});renderPhotos();changed();
+    }catch(x){skipped++;}
   }
-  err.textContent=skipped?`${skipped} photo(s) couldn't be uploaded (over 20 MB or a connection problem).`:'';
+  err.textContent=skipped?`${skipped} photo(s) couldn't be uploaded (too large or a connection problem).`:'';
   e.target.value='';e.target.disabled=false;
 });
 
@@ -405,7 +465,8 @@ function changed(){
   progress();
   try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
   clearTimeout(timer);
-  if(ref&&canWrite){status('Saving…');timer=setTimeout(flush,1200);}
+  if(mode==='claude'&&ref&&canWrite){status('Saving…');timer=setTimeout(flush,1200);}
+  else if(mode==='drive')status(state.status==='submitted'?'Submitted · resubmit to send changes':'Draft saved on this device');
 }
 async function flush(){
   if(!ref||!canWrite)return;
@@ -413,7 +474,7 @@ async function flush(){
   writing=true;
   try{await ref.set({...JSON.parse(JSON.stringify(state)),uid,updatedAt:Date.now()});status(state.status==='submitted'?'Submitted · changes saved':'Saved to Atei Devops');}
   catch(e){
-    if(e?.code==='invalid_argument'){canWrite=false;status('Saved on this device only');renderVids();renderPhotos();}
+    if(e?.code==='invalid_argument'){canWrite=false;status('Saved on this device only');renderVids();renderPhotos();limits();}
     else if(e?.code==='quota_exceeded')status('Storage full — tell Atei Devops');
     else status('Not saved yet — retrying');
     if(e?.code==='unavailable')setTimeout(flush,2500);
@@ -425,11 +486,20 @@ form.addEventListener('input',changed);
 form.addEventListener('change',changed);
 form.addEventListener('submit',e=>e.preventDefault());
 
-$('submitBtn').addEventListener('click',async()=>{
+$('submitBtn').addEventListener('click',async e=>{
+  const b=e.currentTarget,m=$('doneMsg');m.hidden=false;
+  const prev=state.status;
   state.status='submitted';state.submittedAt=Date.now();changed();clearTimeout(timer);
-  const m=$('doneMsg');m.hidden=false;
-  if(ref&&canWrite){m.textContent='Submitting…';await flush();m.textContent=canWrite?'Submitted ✓ Atei Devops can now see your answers, photos and videos.':'Couldn\'t submit here. Use "Send on WhatsApp" instead.';}
-  else m.textContent='This view can\'t submit online. Tap "Send on WhatsApp" to send your answers, and share your files through the folder link.';
+  if(mode==='claude'&&ref&&canWrite){m.textContent='Submitting…';await flush();m.textContent=canWrite?'Submitted ✓ Atei Devops can now see your answers, photos and videos.':'Couldn\'t submit here. Use "Send on WhatsApp" instead.';return;}
+  if(mode==='drive'){
+    b.disabled=true;m.textContent='Submitting…';
+    try{
+      await api({action:'submit',sid:sid(),answers:state.answers,videos:state.videos,photos:state.photos,summary:summary(state)});
+      m.textContent='Submitted ✓ Atei Devops has your answers, photos and videos. You can edit and submit again any time.';status('Submitted');
+    }catch(x){state.status=prev;changed();m.textContent='Couldn\'t submit. Check your connection and try again, or use "Send on WhatsApp".';}
+    b.disabled=false;return;
+  }
+  m.textContent='This page can\'t submit online. Tap "Send on WhatsApp" to send your answers, and share your files through the folder link.';
 });
 $('copyBtn').addEventListener('click',async e=>{
   const b=e.currentTarget;
@@ -438,7 +508,7 @@ $('copyBtn').addEventListener('click',async e=>{
   setTimeout(()=>b.textContent='Copy answers',2000);
 });
 
-/* ---------- owner: submissions board ---------- */
+/* ---------- owner: submissions board (claude.ai only) ---------- */
 function renderSubs(snap){
   const docs=snap.docs.filter(d=>d.exists);
   $('subCount').textContent=docs.length?`(${docs.length})`:'';
@@ -446,11 +516,12 @@ function renderSubs(snap){
   $('subs').innerHTML=docs.map(d=>{
     const s=d.data(),o=s.answers||{},vids=(s.videos||[]).filter(v=>v.file),ph=s.photos||[];
     const when=s.updatedAt?new Date(s.updatedAt).toLocaleString():'';
+    const u=f=>'/_blob/'+encodeURIComponent(f.id);
     return `<article class="sub"><header><h3>${esc(o.fullName||o.stageName||'Unnamed creator')}</h3>
       <span class="pill ${s.status==='submitted'?'s':''}">${s.status==='submitted'?'Submitted':'In progress'}</span></header>
       <div class="meta">Last updated ${esc(when)} · ${ph.length} photo(s) · ${vids.length} video(s)</div>
-      <div class="media">${ph.map(p=>`<figure><img src="${blob(p.id)}" alt="${esc(p.kind)}" loading="lazy"><figcaption>${esc(p.kind)} · <a href="${blob(p.id)}" target="_blank" rel="noopener">Open</a></figcaption></figure>`).join('')}
-      ${vids.map(v=>`<figure><video src="${blob(v.file.id)}" controls preload="metadata" playsinline></video><figcaption>${esc(v.brand||v.file.name)} · <a href="${blob(v.file.id)}" target="_blank" rel="noopener">Open</a></figcaption></figure>`).join('')}</div>
+      <div class="media">${ph.map(p=>`<figure><img src="${u(p)}" alt="${esc(p.kind)}" loading="lazy"><figcaption>${esc(p.kind)} · <a href="${u(p)}" target="_blank" rel="noopener">Open</a></figcaption></figure>`).join('')}
+      ${vids.map(v=>`<figure><video src="${u(v.file)}" controls preload="metadata" playsinline></video><figcaption>${esc(v.brand||v.file.name)} · <a href="${u(v.file)}" target="_blank" rel="noopener">Open</a></figcaption></figure>`).join('')}</div>
       <details><summary style="cursor:pointer;font-weight:700;margin-bottom:10px">All answers</summary><pre>${esc(summary(s))}</pre></details>
     </article>`;
   }).join('');
@@ -465,12 +536,14 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)sho
 try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&l.answers)state=l;}catch(e){}
 if(!state.videos?.length)state.videos=[{}];
 state.photos??=[];
-fillForm(state.answers);renderVids();renderPhotos();changed();
-status('Connecting…');
+const cl=window.claude;
+mode=cl?.use?'claude':ENDPOINT?'drive':'local';
+fillForm(state.answers);renderVids();renderPhotos();limits();changed();
+if(mode==='local')status('Saved on this device only');
+if(mode==='drive')status(state.status==='submitted'?'Submitted':'Draft saved on this device');
 
-(async()=>{
-  const cl=window.claude;
-  if(!cl?.use){status('Saved on this device only');return;}
+if(mode==='claude')(async()=>{
+  status('Connecting…');
   [user,db,assets]=await Promise.all([cl.use('user'),cl.use('db'),cl.use('assets')]).catch(()=>[null,null,null]);
   uid=user?await user.id().catch(()=>null):null;
   isOwner=user?((await user.isOwner().catch(()=>false))??false):false;
@@ -480,13 +553,12 @@ status('Connecting…');
     canWrite=cw!==false;
     try{
       const snap=await ref.get();
-      if(snap.exists){const d=snap.data();state={answers:d.answers||{},videos:d.videos?.length?d.videos:[{}],photos:d.photos||[],status:d.status||'draft',submittedAt:d.submittedAt};fillForm(state.answers);}
+      if(snap.exists){const d=snap.data();state={...state,answers:d.answers||{},videos:d.videos?.length?d.videos:[{}],photos:d.photos||[],status:d.status||'draft',submittedAt:d.submittedAt};fillForm(state.answers);}
       else if(canWrite&&(Object.keys(state.answers).length||state.photos.length))flush();
     }catch(e){}
     status(canWrite?(state.status==='submitted'?'Submitted · changes save automatically':'Saving to Atei Devops'):'Saved on this device only');
   }else status('Saved on this device only');
-  renderVids();renderPhotos();changed();
-
+  renderVids();renderPhotos();limits();changed();
   if(isOwner&&db){
     $('tabs').hidden=false;
     let loaded=false;
@@ -495,6 +567,7 @@ status('Connecting…');
   }
 })();
 }
+
 </script>
 </body>
 </html>
